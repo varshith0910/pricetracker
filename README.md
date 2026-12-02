@@ -130,4 +130,4 @@ User-triggered checks (`POST /products/check`) only run for products that user i
 
 ## License
 
-No license file is included; add one if you plan to distribute the project.
+This project is free to use and modify.
