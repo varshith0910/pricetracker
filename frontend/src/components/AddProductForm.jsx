@@ -30,10 +30,11 @@ export default function AddProductForm({
               type="url"
               value={url}
               onChange={(event) => onUrlChange(event.target.value)}
-              placeholder="https://www.amazon.in/dp/example"
+              placeholder="Amazon.in product URL or https://amzn.in/d/..."
               className="block w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-3 text-sm shadow-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
           </div>
+          <p className="mt-2 text-xs text-slate-500">Amazon.in product links and amzn.in short links are supported.</p>
           {urlError ? <p className="mt-2 text-sm text-red-600">{urlError}</p> : null}
           {generalError ? <p className="mt-2 text-sm text-red-600">{generalError}</p> : null}
           <button

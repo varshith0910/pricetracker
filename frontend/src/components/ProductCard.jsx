@@ -1,4 +1,4 @@
-import { ExternalLink, Trash2 } from 'lucide-react'
+import { ExternalLink, Eye, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatCurrency, formatRelativeTime, getStoreName } from '../utils/format'
 import StatusBadge from './StatusBadge'
@@ -55,9 +55,11 @@ export default function ProductCard({ product, onDelete, deleting = false }) {
           <div className="mt-5 flex flex-wrap gap-2">
             <Link
               to={`/products/${product.id}`}
+              aria-label={`View information for ${product.title}`}
               className="inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
             >
-              View Details
+              <Eye className="mr-2 h-4 w-4" />
+              View Product Information
             </Link>
             <a
               href={product.url}

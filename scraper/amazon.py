@@ -1,5 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
+from urllib.parse import urlsplit
 
 
 class AmazonScraper:
@@ -22,11 +23,22 @@ class AmazonScraper:
         self.url = url
         self.soup = None
 
+    @staticmethod
+    def is_amazon_url(url):
+        parsed = urlsplit(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        return parsed.scheme in {"http", "https"} and (
+            host == "amzn.in" or host == "amazon.in" or host.endswith(".amazon.in")
+        )
+
     # -------------------------
     # Fetch page
     # -------------------------
 
     def fetch_page(self):
+
+        if not self.is_amazon_url(self.url):
+            raise ValueError("Enter a valid Amazon.in product URL, including an amzn.in short link")
 
         response = requests.get(
             self.url,
@@ -35,6 +47,12 @@ class AmazonScraper:
         )
 
         response.raise_for_status()
+
+        if not self.is_amazon_url(response.url):
+            raise ValueError("The short link did not redirect to an Amazon.in product page")
+
+        # Store the resolved product URL so later price checks use the full page URL.
+        self.url = response.url
 
         self.soup = BeautifulSoup(
             response.text,

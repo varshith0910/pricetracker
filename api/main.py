@@ -122,7 +122,8 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     db.refresh(user)
     request.session.clear()
     request.session["user_id"] = user.id
-    return RedirectResponse(url="/me", status_code=303)
+    frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    return RedirectResponse(url=f"{frontend_url}/dashboard", status_code=303)
 
 
 @app.post("/auth/logout")
@@ -133,7 +134,12 @@ def logout(request: Request):
 
 @app.get("/me")
 def me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "name": user.name, "picture": user.picture}
+    return {
+        "id": user.id,
+        "email": user.email,
+        "name": user.name,
+        "picture": user.picture,
+    }
 
 
 @app.post("/products")
