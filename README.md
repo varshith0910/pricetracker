@@ -41,7 +41,7 @@ Track Amazon product prices, store price history, and get email alerts when a pr
    | `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID |
    | `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
    | `GOOGLE_REDIRECT_URI` | Yes | e.g. `http://localhost:8000/auth/google/callback` |
-   | `DATABASE_URL` | No | Default: `sqlite:///price_tracker.db` |
+   | `DATABASE_URL` | No | SQLAlchemy URL; defaults to `sqlite:///price_tracker.db`. PostgreSQL example: `postgresql+psycopg://user:password@localhost:5432/price_tracker` |
    | `EMAIL_ADDRESS` / `EMAIL_PASSWORD` | For alerts | SMTP sender credentials |
    | `SMTP_HOST` / `SMTP_PORT` | No | Default: Gmail SSL on port 465 |
    | `SESSION_HTTPS_ONLY` | No | Set `true` behind HTTPS in production |
@@ -59,6 +59,22 @@ Track Amazon product prices, store price history, and get email alerts when a pr
    ```
 
 4. Open `http://127.0.0.1:8000/docs` for interactive API documentation.
+
+### Move an existing SQLite database to PostgreSQL
+
+Install dependencies with `pip install -r requirements.txt`, create an empty PostgreSQL database, and set its URL in `.env`:
+
+```env
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/price_tracker
+```
+
+Back up `price_tracker.db`, stop the app, then run:
+
+```bash
+python scripts/migrate_sqlite_to_postgres.py
+```
+
+The migration copies users, products, price history, and tracking rows with their IDs. The PostgreSQL target must be empty. The script prints row counts when it completes. Keep the SQLite backup until the PostgreSQL app has been checked.
 
 ## Authentication flow
 

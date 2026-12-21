@@ -3,6 +3,7 @@ uvicorn
 requests
 beautifulsoup4
 sqlalchemy
+psycopg[binary]
 apscheduler<4
 python-dotenv
 authlib

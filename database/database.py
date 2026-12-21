@@ -1,10 +1,14 @@
 import os
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
+load_dotenv()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///price_tracker.db")
+if DATABASE_URL.startswith(("postgres://", "postgresql://")):
+    DATABASE_URL = DATABASE_URL.replace("://", "+psycopg://", 1)
 
 _engine_kwargs: dict = {}
 if DATABASE_URL.startswith("sqlite"):
@@ -44,6 +48,8 @@ def create_tables():
 
 def _migrate_legacy_products_table():
     """Remove obsolete product ownership fields from existing SQLite databases."""
+    if engine.dialect.name != "sqlite":
+        return
     inspector = inspect(engine)
     if not inspector.has_table("products"):
         return
