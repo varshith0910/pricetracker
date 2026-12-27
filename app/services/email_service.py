@@ -1,28 +1,14 @@
-import os
 import smtplib
 
 from email.message import EmailMessage
 
 
-SMTP_HOST = os.getenv(
-    "SMTP_HOST",
-    "smtp.gmail.com"
-)
+from app.core.config import settings
 
-SMTP_PORT = int(
-    os.getenv(
-        "SMTP_PORT",
-        "465"
-    )
-)
-
-EMAIL_ADDRESS = os.getenv(
-    "EMAIL_ADDRESS"
-)
-
-EMAIL_PASSWORD = os.getenv(
-    "EMAIL_PASSWORD"
-)
+SMTP_HOST = settings.smtp_host
+SMTP_PORT = settings.smtp_port
+EMAIL_ADDRESS = settings.email_address
+EMAIL_PASSWORD = settings.email_password
 
 
 def send_price_drop_email(

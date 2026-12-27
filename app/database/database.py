@@ -1,12 +1,9 @@
-import os
-
-from dotenv import load_dotenv
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-load_dotenv()
+from app.core.config import settings
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///price_tracker.db")
+DATABASE_URL = settings.database_url
 if DATABASE_URL.startswith(("postgres://", "postgresql://")):
     DATABASE_URL = DATABASE_URL.replace("://", "+psycopg://", 1)
 

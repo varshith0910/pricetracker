@@ -1,28 +1,23 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from services.price_checker import check_all_products
-
+from app.services.price_checker import check_all_products
 
 scheduler = BackgroundScheduler()
 
 
 def start_scheduler():
-
+    if scheduler.running:
+        return
     scheduler.add_job(
         check_all_products,
         "interval",
         hours=6,
         id="price_checker",
-        replace_existing=True
+        replace_existing=True,
     )
-
     scheduler.start()
-
-    print("Price checker scheduler started")
 
 
 def stop_scheduler():
-
-    scheduler.shutdown()
-
-    print("Price checker scheduler stopped")
+    if scheduler.running:
+        scheduler.shutdown()

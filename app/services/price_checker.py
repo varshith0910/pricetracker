@@ -1,11 +1,11 @@
 from sqlalchemy.orm import joinedload
 
-from database.database import SessionLocal
-from database.models import Product, PriceHistory, Tracking
+from app.database.database import SessionLocal
+from app.database.models import Product, PriceHistory, Tracking
 
-from scraper.amazon import AmazonScraper
+from app.scraper.amazon import AmazonScraper
 
-from services.email_service import (
+from app.services.email_service import (
     send_price_drop_email
 )
 

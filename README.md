@@ -1,149 +1,120 @@
 # Price Tracker
 
-Track Amazon product prices, store price history, and get email alerts when a price hits your target. Users sign in with Google; the API runs on [FastAPI](https://fastapi.tiangolo.com/) with a background job that rechecks prices every 6 hours.
+A React/Vite and FastAPI application for tracking Amazon.in prices, storing price history, and sending email alerts. PostgreSQL is the intended database.
 
-## Features
+## Project structure
 
-- Google OAuth sign-in (session cookie)
-- Add Amazon product URLs with a target price
-- Automatic price checks every 6 hours (APScheduler)
-- Manual price check endpoints
-- Price history per product
-- Email alerts when price drops to or below your target (SMTP)
-
-## Requirements
-
-- Python 3.10+
-- Google Cloud OAuth client (Web application) with redirect URI matching `GOOGLE_REDIRECT_URI`
-- SMTP credentials if you want email alerts (e.g. Gmail app password)
+```text
+app/
+  main.py                 FastAPI application and lifecycle
+  api/
+    dependencies.py       Shared route dependencies
+    routes/
+      auth.py             Google login, logout and profile endpoints
+      products.py         Product and tracking endpoints
+  core/config.py          Environment settings
+  database/
+    database.py           SQLAlchemy engine and sessions
+    models.py             ORM models
+  schemas/products.py     Request models
+  scraper/amazon.py       Amazon extraction
+  services/
+    google_auth.py        Google OAuth client
+    email_service.py      SMTP notifications
+    price_checker.py      Price checks, history and alerts
+    products.py           Product tracking creation
+  scheduler/scheduler.py  Six-hour background job
+frontend/
+  src/
+    components/           Shared UI and application shell
+    pages/                Route pages
+    context/              Authentication and toast providers
+    services/             API client and requests
+    utils/                Formatting helpers
+    assets/               Images
+scripts/
+  migrate_sqlite_to_postgres.py
+tests/                    Offline backend tests
+```
 
 ## Setup
 
-1. Clone the repository and create a virtual environment:
+Install Python 3.10 or newer, Node.js compatible with the Vite version in `frontend/package.json`, and PostgreSQL. Create a PostgreSQL database for the application.
 
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate   # Windows
-   # source .venv/bin/activate   # macOS/Linux
-   pip install -r requirements.txt
-   ```
+From the repository root on Windows, create a virtual environment if needed and install dependencies.
 
-2. Copy environment template and fill in values:
-
-   ```bash
-   copy .env.example .env   # Windows
-   # cp .env.example .env   # macOS/Linux
-   ```
-
-   | Variable | Required | Description |
-   |----------|----------|-------------|
-   | `SESSION_SECRET` | Yes | Random string for signing session cookies |
-   | `GOOGLE_CLIENT_ID` | Yes | Google OAuth client ID |
-   | `GOOGLE_CLIENT_SECRET` | Yes | Google OAuth client secret |
-   | `GOOGLE_REDIRECT_URI` | Yes | e.g. `http://localhost:8000/auth/google/callback` |
-   | `DATABASE_URL` | No | SQLAlchemy URL; defaults to `sqlite:///price_tracker.db`. PostgreSQL example: `postgresql+psycopg://user:password@localhost:5432/price_tracker` |
-   | `EMAIL_ADDRESS` / `EMAIL_PASSWORD` | For alerts | SMTP sender credentials |
-   | `SMTP_HOST` / `SMTP_PORT` | No | Default: Gmail SSL on port 465 |
-   | `SESSION_HTTPS_ONLY` | No | Set `true` behind HTTPS in production |
-
-3. Run the server from the project root:
-
-   ```bash
-   python main.py
-   ```
-
-   Or:
-
-   ```bash
-   uvicorn api.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-
-4. Open `http://127.0.0.1:8000/docs` for interactive API documentation.
-
-### Move an existing SQLite database to PostgreSQL
-
-Install dependencies with `pip install -r requirements.txt`, create an empty PostgreSQL database, and set its URL in `.env`:
-
-```env
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/price_tracker
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Back up `price_tracker.db`, stop the app, then run:
+Only copy the environment template when creating a new configuration. Keep an existing `.env` intact.
 
-```bash
+Configure these variables in `.env`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL URL, such as `postgresql+psycopg://USER:PASSWORD@localhost:5432/price_tracker` |
+| `SESSION_SECRET` | Session signing secret |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth web client credentials |
+| `GOOGLE_REDIRECT_URI` | Registered callback, such as `http://localhost:8000/auth/google/callback` |
+| `FRONTEND_URL` | Frontend origin, defaults to `http://localhost:5173` |
+| `SESSION_HTTPS_ONLY` | Set to `true` when serving sessions over HTTPS |
+| `EMAIL_ADDRESS`, `EMAIL_PASSWORD` | SMTP sender credentials |
+| `SMTP_HOST`, `SMTP_PORT` | SMTP server, defaults to Gmail on port 465 |
+
+The backend retains the existing SQLite fallback if `DATABASE_URL` is absent. Set the PostgreSQL URL explicitly for normal operation.
+
+## Run locally
+
+From the repository root, start the backend.
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+In another terminal, start the frontend.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`. The Vite development proxy forwards API requests to port 8000. API documentation is at `http://localhost:8000/docs`.
+
+The frontend uses `VITE_API_URL` when set, otherwise it uses the current origin. Configure routing to the backend when deploying the frontend.
+
+## Database migration
+
+The existing migration script copies SQLite data to an empty PostgreSQL database. Back up the SQLite database and stop the application before running it. Configure the PostgreSQL target in `DATABASE_URL` or `POSTGRES_DATABASE_URL`.
+
+```powershell
 python scripts/migrate_sqlite_to_postgres.py
 ```
 
-The migration copies users, products, price history, and tracking rows with their IDs. The PostgreSQL target must be empty. The script prints row counts when it completes. Keep the SQLite backup until the PostgreSQL app has been checked.
+Keep the source backup until the migrated data has been verified. Application startup initializes tables and retains the existing legacy SQLite migration behavior.
 
-## Authentication flow
+## Validation
 
-1. Visit `GET /auth/google` in a browser (or follow the redirect from your frontend).
-2. After Google sign-in, you are redirected to `/me` with a session cookie.
-3. Use the same browser session (or forward cookies) for protected routes.
-4. `POST /auth/logout` clears the session.
+Run offline backend tests from the repository root.
+
+```powershell
+python -m unittest discover -s tests -v
+Set-Location frontend
+npm run build
+```
+
+The scheduler runs every six hours in each application process. Use a single backend process when running the built-in scheduler to avoid duplicate jobs across workers.
 
 ## API overview
 
-| Method | Path | Auth | Description |
-|--------|------|------|-------------|
-| GET | `/` | No | Health message |
-| GET | `/auth/google` | No | Start Google login |
-| GET | `/auth/google/callback` | No | OAuth callback |
-| POST | `/auth/logout` | No | Log out |
-| GET | `/me` | Yes | Current user profile |
-| POST | `/products` | Yes | Track product (`url`, `target_price`) |
-| GET | `/products` or `/trackings` | Yes | List your tracked products |
-| GET | `/products/{product_id}` | Yes | One tracked product |
-| GET | `/products/{product_id}/history` | Yes | Price history |
-| POST | `/products/{product_id}/check` | Yes | Check one product now |
-| POST | `/products/check` | Yes | Check all your products now |
-| PUT | `/products/{product_id}/target` | Yes | Update target price |
-| DELETE | `/products/{product_id}` | Yes | Stop tracking |
-| GET/PUT/DELETE | `/trackings/{tracking_id}` | Yes | Same by tracking ID |
+Google login begins at `GET /auth/google` and returns through `GET /auth/google/callback` to the frontend dashboard. `POST /auth/logout` ends the session and `GET /me` returns the current user.
 
-**Example — add a product** (after logging in via browser, use cookies or a client that stores the session):
+Product operations use `/products` and `/trackings`. Product routes support adding, listing, checking, viewing history, updating target prices, and removing tracking. See the API documentation for the full endpoint list.
 
-```json
-POST /products
-{
-  "url": "https://www.amazon.in/dp/EXAMPLE",
-  "target_price": 999.0
-}
-```
+## Price checks
 
-## Project layout
-
-```
-price-tracker/
-├── main.py                 # Dev entrypoint (uvicorn)
-├── api/main.py             # FastAPI app, routes, auth
-├── database/               # SQLAlchemy models and engine
-├── scraper/amazon.py       # Amazon page scraper
-├── services/
-│   ├── price_checker.py    # Scrape, history, alerts
-│   ├── scheduler.py        # 6-hour background checks
-│   ├── email_service.py    # SMTP price-drop emails
-│   └── google_auth.py      # Authlib Google OAuth
-└── requirements.txt
-```
-
-## How price checks work
-
-1. The scheduler calls `check_all_products()` every 6 hours for all products in the database.
-2. Each check scrapes the Amazon URL, compares to the latest stored price, appends a `PriceHistory` row, and updates `Product.current_price`.
-3. For each user tracking that product, if the new price is at or below their `target_price` and no alert was sent yet, an email is sent and `alert_sent` is set. If the price rises above the previous check, `alert_sent` resets so a future drop can notify again.
-
-User-triggered checks (`POST /products/check`) only run for products that user is tracking.
-
-## Limitations and notes
-
-- **Amazon only** — the scraper expects Amazon product pages (title/price selectors). Other sites are not supported.
-- **Scraping is fragile** — Amazon HTML changes, bot detection, or regional pages can break price extraction or block requests.
-- **Email** — alerts fail silently in logs if `EMAIL_ADDRESS` / `EMAIL_PASSWORD` are missing or invalid.
-- **Shared products** — the same URL is stored once in `products`; multiple users can track it with different target prices.
-- **SQLite** — fine for local use; for production, set `DATABASE_URL` to PostgreSQL or another server-backed database (SQLite-specific migration logic only runs for legacy schemas).
-
-## License
-
-This project is free to use and modify.
+Each check scrapes the product, records a price history entry, and evaluates alerts for its tracking records. Amazon page changes or network failures can prevent extraction. Email delivery requires working SMTP configuration.

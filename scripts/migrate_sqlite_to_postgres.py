@@ -11,8 +11,8 @@ from sqlalchemy.engine import make_url
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from database.database import Base
-from database import models  # noqa: F401 - registers all ORM tables on Base.metadata
+from app.database.database import Base
+from app.database import models  # noqa: F401 - registers all ORM tables on Base.metadata
 
 
 def postgres_url(value: str) -> str:
